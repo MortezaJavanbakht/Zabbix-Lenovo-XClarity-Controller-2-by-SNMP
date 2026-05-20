@@ -1,0 +1,1014 @@
+zabbix_export:
+  version: '7.0'
+  template_groups:
+    - uuid: e474391a6c534488bbe8b80deb31f656
+      name: Lenovo
+    - uuid: e960332b3f6c46a1956486d4f3f99fce
+      name: 'Templates/Server hardware'
+  templates:
+    - uuid: 51f53782561d4ef79e68baae7f1771fd
+      template: 'Lenovo XClarity Controller 2 by SNMP'
+      name: 'Lenovo XClarity Controller 2 by SNMP'
+      groups:
+        - name: Lenovo
+        - name: 'Templates/Server hardware'
+      items:
+        - uuid: 083fc3fde5264542b7229a4d43fa7615
+          name: 'ICMP ping'
+          type: SIMPLE
+          key: icmpping
+          description: |
+            The host accessibility by ICMP ping.
+            
+            0 - ICMP ping fails;
+            1 - ICMP ping successful.
+          valuemap:
+            name: 'Service state'
+          tags:
+            - tag: component
+              value: health
+            - tag: component
+              value: network
+          triggers:
+            - uuid: 1d503ab598f048f8891ce684751c1fd1
+              expression: 'max(/Lenovo XClarity Controller 2 by SNMP/icmpping,#3)=0'
+              name: 'Supermicro Aten: Unavailable by ICMP ping'
+              priority: HIGH
+              description: 'Last three attempts returned timeout. Please check device connectivity.'
+              tags:
+                - tag: scope
+                  value: availability
+        - uuid: 3d87a70c000d4bdb861afecd9c95d9ee
+          name: 'ICMP loss'
+          type: SIMPLE
+          key: icmppingloss
+          value_type: FLOAT
+          units: '%'
+          description: 'The percentage of lost packets.'
+          tags:
+            - tag: component
+              value: health
+            - tag: component
+              value: network
+          triggers:
+            - uuid: 9580dd17cf7e47d29eec17e61cba35d8
+              expression: 'min(/Lenovo XClarity Controller 2 by SNMP/icmppingloss,5m)>{$ICMP_LOSS_WARN} and min(/Lenovo XClarity Controller 2 by SNMP/icmppingloss,5m)<100'
+              name: 'Supermicro Aten: High ICMP ping loss'
+              opdata: 'Loss: {ITEM.LASTVALUE1}'
+              priority: WARNING
+              description: 'ICMP packets loss detected.'
+              dependencies:
+                - name: 'Supermicro Aten: Unavailable by ICMP ping'
+                  expression: 'max(/Lenovo XClarity Controller 2 by SNMP/icmpping,#3)=0'
+              tags:
+                - tag: scope
+                  value: availability
+                - tag: scope
+                  value: performance
+        - uuid: 7ba60654b85943af9afa5cfdf82f61d2
+          name: 'ICMP response time'
+          type: SIMPLE
+          key: icmppingsec
+          value_type: FLOAT
+          units: s
+          description: 'The ICMP ping response time (in seconds).'
+          tags:
+            - tag: component
+              value: health
+            - tag: component
+              value: network
+          triggers:
+            - uuid: 83bb5fd860c44015bac6760d1d307d99
+              expression: 'avg(/Lenovo XClarity Controller 2 by SNMP/icmppingsec,5m)>{$ICMP_RESPONSE_TIME_WARN}'
+              name: 'Supermicro Aten: High ICMP ping response time'
+              opdata: 'Value: {ITEM.LASTVALUE1}'
+              priority: WARNING
+              description: 'Average ICMP response time is too high.'
+              dependencies:
+                - name: 'Supermicro Aten: High ICMP ping loss'
+                  expression: 'min(/Lenovo XClarity Controller 2 by SNMP/icmppingloss,5m)>{$ICMP_LOSS_WARN} and min(/Lenovo XClarity Controller 2 by SNMP/icmppingloss,5m)<100'
+                - name: 'Supermicro Aten: Unavailable by ICMP ping'
+                  expression: 'max(/Lenovo XClarity Controller 2 by SNMP/icmpping,#3)=0'
+              tags:
+                - tag: scope
+                  value: availability
+                - tag: scope
+                  value: performance
+        - uuid: 39c52c04c1dd467e9906ead7ccf7d543
+          name: 'System Health State'
+          type: SNMP_AGENT
+          snmp_oid: 'get[1.3.6.1.4.1.19046.11.1.1.4.1.0]'
+          key: lenovo.xcc2.system.health.state
+          delay: 2m
+          valuemap:
+            name: 'Lenovo XCC2 - System Health State'
+          triggers:
+            - uuid: 5cf387461d3144f680675e29231598a9
+              expression: 'last(/Lenovo XClarity Controller 2 by SNMP/lenovo.xcc2.system.health.state)=2'
+              name: 'Lenovo:  System Health is in Critical State'
+              priority: HIGH
+            - uuid: f3138365867148989ab39590645999ab
+              expression: 'last(/Lenovo XClarity Controller 2 by SNMP/lenovo.xcc2.system.health.state)=0'
+              name: 'Lenovo:  System Health is in Non Recoverable State'
+              priority: DISASTER
+            - uuid: 988339ac31db47108dc4ec2414f60986
+              expression: 'last(/Lenovo XClarity Controller 2 by SNMP/lenovo.xcc2.system.health.state)=4'
+              name: 'Lenovo:  System Health is in Warning State'
+              priority: WARNING
+        - uuid: 1b87dd0ca1864aec9c4ffc02699e4d36
+          name: 'SNMP traps (fallback)'
+          type: SNMP_TRAP
+          key: snmptrap.fallback
+          delay: '0'
+          value_type: LOG
+          trends: '0'
+          description: 'The item is used to collect all SNMP traps unmatched by other snmptrap items'
+          logtimefmt: 'hh:mm:sszyyyy/MM/dd'
+          tags:
+            - tag: component
+              value: network
+        - uuid: 1ad0c22758714464b51dc8906a66615d
+          name: 'System contact details'
+          type: SNMP_AGENT
+          snmp_oid: 'get[1.3.6.1.2.1.1.4.0]'
+          key: 'system.contact[sysContact.0]'
+          delay: 15m
+          value_type: CHAR
+          trends: '0'
+          description: |
+            MIB: SNMPv2-MIB
+            The textual identification of the contact person for this managed node, together with information on how to contact this person. If no contact information is known, the value is the zero-length string.
+          inventory_link: CONTACT
+          preprocessing:
+            - type: DISCARD_UNCHANGED_HEARTBEAT
+              parameters:
+                - 12h
+          tags:
+            - tag: component
+              value: system
+        - uuid: 962cd801dbaf476a93e3080733fa9a9d
+          name: 'System description'
+          type: SNMP_AGENT
+          snmp_oid: 'get[1.3.6.1.2.1.1.1.0]'
+          key: 'system.descr[sysDescr.0]'
+          delay: 15m
+          value_type: CHAR
+          trends: '0'
+          description: |
+            MIB: SNMPv2-MIB
+            A textual description of the entity. This value should
+            include the full name and version identification of the system's hardware type, software operating-system, and
+            networking software.
+          preprocessing:
+            - type: DISCARD_UNCHANGED_HEARTBEAT
+              parameters:
+                - 12h
+          tags:
+            - tag: component
+              value: system
+        - uuid: a98efab600e64486b5a7c07321fc1db2
+          name: 'Uptime (hardware)'
+          type: SNMP_AGENT
+          snmp_oid: 'get[1.3.6.1.2.1.25.1.1.0]'
+          key: 'system.hw.uptime[hrSystemUptime.0]'
+          delay: 30s
+          trends: '0'
+          units: uptime
+          description: |
+            MIB: HOST-RESOURCES-MIB
+            The amount of time since this host was last initialized. Note that this is different from sysUpTime in the SNMPv2-MIB [RFC1907] because sysUpTime is the uptime of the network management portion of the system.
+          preprocessing:
+            - type: CHECK_NOT_SUPPORTED
+              parameters:
+                - '-1'
+              error_handler: CUSTOM_VALUE
+              error_handler_params: '0'
+            - type: MULTIPLIER
+              parameters:
+                - '0.01'
+          tags:
+            - tag: component
+              value: system
+        - uuid: 455e825b7d44497d84fc91b6e45cca03
+          name: 'System location'
+          type: SNMP_AGENT
+          snmp_oid: 'get[1.3.6.1.2.1.1.6.0]'
+          key: 'system.location[sysLocation.0]'
+          delay: 15m
+          value_type: CHAR
+          trends: '0'
+          description: |
+            MIB: SNMPv2-MIB
+            Physical location of the node (e.g., `equipment room`, `3rd floor`). If not provided, the value is a zero-length string.
+          inventory_link: LOCATION
+          preprocessing:
+            - type: DISCARD_UNCHANGED_HEARTBEAT
+              parameters:
+                - 12h
+          tags:
+            - tag: component
+              value: system
+        - uuid: 0ebe4b39749044af9961e97da9e8ebc3
+          name: 'System name'
+          type: SNMP_AGENT
+          snmp_oid: 'get[1.3.6.1.2.1.1.5.0]'
+          key: system.name
+          delay: 15m
+          value_type: CHAR
+          trends: '0'
+          description: |
+            MIB: SNMPv2-MIB
+            An administratively-assigned name for this managed node.By convention, this is the node's fully-qualified domain name. If the name is unknown, the value is the zero-length string.
+          inventory_link: NAME
+          preprocessing:
+            - type: DISCARD_UNCHANGED_HEARTBEAT
+              parameters:
+                - 12h
+          tags:
+            - tag: component
+              value: system
+          triggers:
+            - uuid: dfca541e8cdf495c9ac1000bc0b02530
+              expression: 'last(/Lenovo XClarity Controller 2 by SNMP/system.name,#1)<>last(/Lenovo XClarity Controller 2 by SNMP/system.name,#2) and length(last(/Lenovo XClarity Controller 2 by SNMP/system.name))>0'
+              name: 'Supermicro Aten: System name has changed'
+              event_name: 'Supermicro Aten: System name has changed (new name: {ITEM.VALUE})'
+              priority: INFO
+              description: 'The name of the system has changed. Acknowledge to close the problem manually.'
+              manual_close: 'YES'
+              tags:
+                - tag: scope
+                  value: notice
+                - tag: scope
+                  value: security
+        - uuid: 1a4dcb35af2a47abbc6f1d4872936704
+          name: 'Uptime (network)'
+          type: SNMP_AGENT
+          snmp_oid: 'get[1.3.6.1.2.1.1.3.0]'
+          key: 'system.net.uptime[sysUpTime.0]'
+          delay: 30s
+          trends: '0'
+          units: uptime
+          description: |
+            MIB: SNMPv2-MIB
+            Time (in hundredths of a second) since the network management portion of the system was last re-initialized.
+          preprocessing:
+            - type: MULTIPLIER
+              parameters:
+                - '0.01'
+          tags:
+            - tag: component
+              value: system
+        - uuid: 03e94e07fb25455cb6de57133453ccb6
+          name: 'System object ID'
+          type: SNMP_AGENT
+          snmp_oid: 'get[1.3.6.1.2.1.1.2.0]'
+          key: 'system.objectid[sysObjectID.0]'
+          delay: 15m
+          value_type: CHAR
+          trends: '0'
+          description: |
+            MIB: SNMPv2-MIB
+            The vendor's authoritative identification of the network management subsystem contained in the entity. This value is allocated within the SMI enterprises subtree (1.3.6.1.4.1) and provides an easy and unambiguous means for determining`what kind of box' is being managed.  For example, if vendor`Flintstones, Inc.' was assigned the subtree1.3.6.1.4.1.4242, it could assign the identifier 1.3.6.1.4.1.4242.1.1 to its `Fred Router'.
+          preprocessing:
+            - type: DISCARD_UNCHANGED_HEARTBEAT
+              parameters:
+                - 12h
+          tags:
+            - tag: component
+              value: system
+        - uuid: ee16061c4ace4fd796b9434d0b682c3f
+          name: 'SNMP agent availability'
+          type: INTERNAL
+          key: 'zabbix[host,snmp,available]'
+          description: |
+            Availability of SNMP checks on the host. The value of this item corresponds to availability icons in the host list.
+            Possible values:
+            0 - not available
+            1 - available
+            2 - unknown
+          valuemap:
+            name: 'Zabbix Host Available'
+          tags:
+            - tag: component
+              value: health
+            - tag: component
+              value: network
+          triggers:
+            - uuid: 4c2a54a53e9349f0a58f7fd0ca734be7
+              expression: 'max(/Lenovo XClarity Controller 2 by SNMP/zabbix[host,snmp,available],{$SNMP.TIMEOUT})=0'
+              name: 'Supermicro Aten: No SNMP data collection'
+              opdata: 'Current state: {ITEM.LASTVALUE1}'
+              priority: WARNING
+              description: 'SNMP is not available for polling. Please check device connectivity and SNMP settings.'
+              dependencies:
+                - name: 'Supermicro Aten: Unavailable by ICMP ping'
+                  expression: 'max(/Lenovo XClarity Controller 2 by SNMP/icmpping,#3)=0'
+              tags:
+                - tag: scope
+                  value: availability
+      discovery_rules:
+        - uuid: 9f188d6eedd34fb78dd28f0c08e25d44
+          name: 'CPU Discovery'
+          type: SNMP_AGENT
+          snmp_oid: 'discovery[{#SNMPVALUE},1.3.6.1.4.1.19046.11.1.1.5.20.1.1,{#CPU_DESCR},1.3.6.1.4.1.19046.11.1.1.5.20.1.2]'
+          key: lenovo.xcc2.discovery.cpu
+          delay: 24h
+          item_prototypes:
+            - uuid: 4fcf3ae42840436b96f1be32366c3ef4
+              name: '{#CPU_DESCR}: Model'
+              type: SNMP_AGENT
+              snmp_oid: 'get[1.3.6.1.4.1.19046.11.1.1.5.20.1.12.{#SNMPINDEX}]'
+              key: 'lenovo.xcc2.cpu.model[{#SNMPINDEX}]'
+              delay: 10m
+              value_type: TEXT
+              trends: '0'
+              tags:
+                - tag: components
+                  value: CPU
+            - uuid: 48ef8e8419334af992eac557d1e0aeb7
+              name: '{#CPU_DESCR}: Status'
+              type: SNMP_AGENT
+              snmp_oid: 'get[1.3.6.1.4.1.19046.11.1.1.5.20.1.11.{#SNMPINDEX}]'
+              key: 'lenovo.xcc2.cpu.status[{#SNMPINDEX}]'
+              delay: 10m
+              value_type: TEXT
+              trends: '0'
+              tags:
+                - tag: component
+                  value: CPU
+              trigger_prototypes:
+                - uuid: fbe0cf31e6664e83b286d30933b9f6f7
+                  expression: 'find(/Lenovo XClarity Controller 2 by SNMP/lenovo.xcc2.cpu.status[{#SNMPINDEX}],,"eq","Normal")=0'
+                  name: 'Lenovo:  {#CPU_DESCR}: CPU is not in normal status'
+                  opdata: 'Current status: {ITEM.LASTVALUE1}'
+                  priority: AVERAGE
+        - uuid: a546dda2d64e4b36b777294df70b4136
+          name: 'Disk Drive Discovery'
+          type: SNMP_AGENT
+          snmp_oid: 'discovery[{#SNMPVALUE},1.3.6.1.4.1.19046.11.1.1.13.1.3.1.1,{#DISK_DESCR},1.3.6.1.4.1.19046.11.1.1.13.1.3.1.2]'
+          key: lenovo.xcc2.discovery.disk
+          delay: 24h
+          item_prototypes:
+            - uuid: f83e1b47abb14d0f80493ed3cecde32f
+              name: '{#DISK_DESCR}: Disk Capacity'
+              type: SNMP_AGENT
+              snmp_oid: 'get[1.3.6.1.4.1.19046.11.1.1.13.1.3.1.12.{#SNMPINDEX}]'
+              key: 'lenovo.xcc2.disk.capacity[{#SNMPINDEX}]'
+              delay: 12h
+              value_type: TEXT
+              trends: '0'
+              tags:
+                - tag: component
+                  value: Disk
+            - uuid: 7070dc216a0e45b6b6c2823ab39b18f4
+              name: '{#DISK_DESCR}: Disk Health Status'
+              type: SNMP_AGENT
+              snmp_oid: 'get[1.3.6.1.4.1.19046.11.1.1.13.1.3.1.11.{#SNMPINDEX}]'
+              key: 'lenovo.xcc2.disk.health.status[{#SNMPINDEX}]'
+              delay: 5m
+              value_type: TEXT
+              trends: '0'
+              tags:
+                - tag: component
+                  value: Disk
+              trigger_prototypes:
+                - uuid: 1f9146a1d9054061a57b8104902ec706
+                  expression: 'find(/Lenovo XClarity Controller 2 by SNMP/lenovo.xcc2.disk.health.status[{#SNMPINDEX}],,"eq","Normal")=0'
+                  name: 'Lenovo:  {#DISK_DESCR}: Disk health status is not normal'
+                  opdata: 'Current status: {ITEM.LASTVALUE1}'
+                  priority: HIGH
+            - uuid: 2e1f5a1bf00f4381853693d260b690bf
+              name: '{#DISK_DESCR}: Disk Manufacture'
+              type: SNMP_AGENT
+              snmp_oid: 'get[1.3.6.1.4.1.19046.11.1.1.13.1.3.1.13.{#SNMPINDEX}]'
+              key: 'lenovo.xcc2.disk.manufacture[{#SNMPINDEX}]'
+              delay: 12h
+              value_type: TEXT
+              trends: '0'
+              tags:
+                - tag: component
+                  value: Disk
+            - uuid: 600ad45030e64accb2dbab27b4fd3bc2
+              name: '{#DISK_DESCR}: Disk Part Number'
+              type: SNMP_AGENT
+              snmp_oid: 'get[1.3.6.1.4.1.19046.11.1.1.13.1.3.1.19.{#SNMPINDEX}]'
+              key: 'lenovo.xcc2.disk.part.number[{#SNMPINDEX}]'
+              delay: 12h
+              value_type: TEXT
+              trends: '0'
+              tags:
+                - tag: component
+                  value: Disk
+            - uuid: d76eb1a9f466412c985ed6c43b50ea44
+              name: '{#DISK_DESCR}: Disk Remaining Life'
+              type: SNMP_AGENT
+              snmp_oid: 'get[1.3.6.1.4.1.19046.11.1.1.13.1.3.1.25.{#SNMPINDEX}]'
+              key: 'lenovo.xcc2.disk.remaining.life[{#SNMPINDEX}]'
+              delay: 3h
+              units: '%'
+              preprocessing:
+                - type: REGEX
+                  parameters:
+                    - '^([0-9]*)%'
+                    - \1
+              tags:
+                - tag: component
+                  value: Disk
+              trigger_prototypes:
+                - uuid: 17def408a61941c6b8e4899eb8029832
+                  expression: 'last(/Lenovo XClarity Controller 2 by SNMP/lenovo.xcc2.disk.remaining.life[{#SNMPINDEX}])<{$DISK_REMAINING_CRITICAL}'
+                  name: 'Lenovo:  {#DISK_DESCR}: Disk remaining life is lower than critical threshold'
+                  opdata: 'Remaining: {ITEM.LASTVALUE1}'
+                  priority: AVERAGE
+                  manual_close: 'YES'
+                - uuid: 6e6036cd37c8413cbd316a00a79596f9
+                  expression: 'last(/Lenovo XClarity Controller 2 by SNMP/lenovo.xcc2.disk.remaining.life[{#SNMPINDEX}])<{$DISK_REMAINING_WARNING}'
+                  name: 'Lenovo:  {#DISK_DESCR}: Disk remaining life is lower than warning threshold'
+                  opdata: 'Remaining: {ITEM.LASTVALUE1}'
+                  priority: WARNING
+                  manual_close: 'YES'
+                  dependencies:
+                    - name: 'Lenovo:  {#DISK_DESCR}: Disk remaining life is lower than critical threshold'
+                      expression: 'last(/Lenovo XClarity Controller 2 by SNMP/lenovo.xcc2.disk.remaining.life[{#SNMPINDEX}])<{$DISK_REMAINING_CRITICAL}'
+            - uuid: 6236051ffe764f4692d6a6af794aaab9
+              name: '{#DISK_DESCR}: Disk State'
+              type: SNMP_AGENT
+              snmp_oid: 'get[1.3.6.1.4.1.19046.11.1.1.13.1.3.1.4.{#SNMPINDEX}]'
+              key: 'lenovo.xcc2.disk.state[{#SNMPINDEX}]'
+              delay: 5m
+              value_type: TEXT
+              trends: '0'
+              tags:
+                - tag: component
+                  value: Disk
+              trigger_prototypes:
+                - uuid: 4641ffdd0aa74c4bb375db624641474a
+                  expression: 'find(/Lenovo XClarity Controller 2 by SNMP/lenovo.xcc2.disk.state[{#SNMPINDEX}],,"eq","JBOD")=0 and find(/Lenovo XClarity Controller 2 by SNMP/lenovo.xcc2.disk.state[{#SNMPINDEX}],,"eq","Online")=0'
+                  name: 'Lenovo:  {#DISK_DESCR}: Disk state is not online'
+                  opdata: 'Current state: {ITEM.LASTVALUE1}'
+                  priority: WARNING
+                  dependencies:
+                    - name: 'Lenovo:  {#DISK_DESCR}: Disk health status is not normal'
+                      expression: 'find(/Lenovo XClarity Controller 2 by SNMP/lenovo.xcc2.disk.health.status[{#SNMPINDEX}],,"eq","Normal")=0'
+        - uuid: 1cd084c52611449098b3d393670aeef4
+          name: 'Fan Discovery'
+          type: SNMP_AGENT
+          snmp_oid: 'discovery[{#SNMPVALUE},1.3.6.1.4.1.19046.11.1.1.3.2.1.1,{#FAN_DESCR},1.3.6.1.4.1.19046.11.1.1.3.2.1.2]'
+          key: lenovo.xcc2.discovery.fan
+          delay: 24h
+          item_prototypes:
+            - uuid: 04b65d8b7ca34e95b1b1cc26b5960297
+              name: '{#FAN_DESCR}: Speed'
+              type: SNMP_AGENT
+              snmp_oid: 'get[1.3.6.1.4.1.19046.11.1.1.3.2.1.3.{#SNMPINDEX}]'
+              key: 'lenovo.xcc2.fan.speed[{#SNMPINDEX}]'
+              units: '%'
+              preprocessing:
+                - type: LTRIM
+                  parameters:
+                    - ' '
+                - type: REGEX
+                  parameters:
+                    - '^([0-9]*)%.*$'
+                    - \1
+              tags:
+                - tag: component
+                  value: Fan
+              trigger_prototypes:
+                - uuid: ff05d1759d2b44f18c814f63bbc291df
+                  expression: 'avg(/Lenovo XClarity Controller 2 by SNMP/lenovo.xcc2.fan.speed[{#SNMPINDEX}],10m)>90'
+                  name: 'Lenovo: {#FAN_DESCR}: Speed is above threshold'
+                  opdata: 'Current value: {ITEM.LASTVALUE1}'
+                  priority: WARNING
+                  manual_close: 'YES'
+            - uuid: 1bccad62281c49adb9d48457c5a435df
+              name: '{#FAN_DESCR}: State'
+              type: SNMP_AGENT
+              snmp_oid: 'get[1.3.6.1.4.1.19046.11.1.1.3.2.1.10.{#SNMPINDEX}]'
+              key: 'lenovo.xcc2.fan.state[{#SNMPINDEX}]'
+              delay: 3m
+              value_type: TEXT
+              trends: '0'
+              tags:
+                - tag: component
+                  value: Fan
+              trigger_prototypes:
+                - uuid: 0e09dc50fab6433f9117f630d4f2cfb8
+                  expression: 'find(/Lenovo XClarity Controller 2 by SNMP/lenovo.xcc2.fan.state[{#SNMPINDEX}],,"eq","Normal")=0'
+                  name: 'Lenovo: {#FAN_DESCR}: State is not Normal'
+                  opdata: 'Current state: {ITEM.LASTVALUE1}'
+                  priority: HIGH
+                  manual_close: 'YES'
+        - uuid: a6caf7c7eb19435d9f2368def7235453
+          name: 'Memory Discovery'
+          type: SNMP_AGENT
+          snmp_oid: 'discovery[{#SNMPVALUE},1.3.6.1.4.1.19046.11.1.1.5.21.1.1,{#MEMORY_DESCR},1.3.6.1.4.1.19046.11.1.1.5.21.1.2]'
+          key: lenovo.xcc2.discovery.memory
+          delay: 24h
+          item_prototypes:
+            - uuid: 8c2cfa578a694904b0ea15af52f0eeb7
+              name: '{#MEMORY_DESCR}: Memory Health Status'
+              type: SNMP_AGENT
+              snmp_oid: 'get[1.3.6.1.4.1.19046.11.1.1.5.21.1.8.{#SNMPINDEX}]'
+              key: 'lenovo.xcc2.memory.health.status[{#SNMPINDEX}]'
+              delay: 10m
+              value_type: TEXT
+              trends: '0'
+              tags:
+                - tag: component
+                  value: Memory
+              trigger_prototypes:
+                - uuid: 401da4d694bf4758b765ecd9a22f748e
+                  expression: 'find(/Lenovo XClarity Controller 2 by SNMP/lenovo.xcc2.memory.health.status[{#SNMPINDEX}],,"eq","Normal")=0'
+                  name: 'Lenovo:  {#MEMORY_DESCR}: Memory is not in normal status'
+                  opdata: 'Current status: {ITEM.LASTVALUE1}'
+                  priority: AVERAGE
+            - uuid: f332bc130f59497cb415ab1d1c97fa58
+              name: '{#MEMORY_DESCR}: Memory Part Number'
+              type: SNMP_AGENT
+              snmp_oid: 'get[1.3.6.1.4.1.19046.11.1.1.5.21.1.3.{#SNMPINDEX}]'
+              key: 'lenovo.xcc2.memory.part.number[{#SNMPINDEX}]'
+              delay: 12h
+              value_type: TEXT
+              trends: '0'
+              tags:
+                - tag: component
+                  value: Memory
+            - uuid: a67a67dc806c48b19acae67a6e9a66f1
+              name: '{#MEMORY_DESCR}: Memory Size'
+              type: SNMP_AGENT
+              snmp_oid: 'get[1.3.6.1.4.1.19046.11.1.1.5.21.1.7.{#SNMPINDEX}]'
+              key: 'lenovo.xcc2.memory.size[{#SNMPINDEX}]'
+              delay: 5h
+              units: GB
+              tags:
+                - tag: component
+                  value: Memory
+        - uuid: 6ca540b2f29342ac920dcc041cf3e2ac
+          name: 'Power Supply Discovery'
+          type: SNMP_AGENT
+          snmp_oid: 'discovery[{#SNMPVALUE},1.3.6.1.4.1.19046.11.1.1.11.2.1.1,{#PSU_DESCR},1.3.6.1.4.1.19046.11.1.1.11.2.1.2]'
+          key: lenovo.xcc2.discovery.power.supply
+          delay: 24h
+          item_prototypes:
+            - uuid: 8b79b96b216d4955983e90745fbbef51
+              name: '{#PSU_DESCR}: Power Supply Health Status'
+              type: SNMP_AGENT
+              snmp_oid: 'get[1.3.6.1.4.1.19046.11.1.1.11.2.1.6.{#SNMPINDEX}]'
+              key: 'lenovo.xcc2.psu.health.status[{#SNMPINDEX}]'
+              delay: 10m
+              value_type: TEXT
+              trends: '0'
+              tags:
+                - tag: component
+                  value: PSU
+              trigger_prototypes:
+                - uuid: dc6c24573dbd4a37b7ff4cb25489688a
+                  expression: 'find(/Lenovo XClarity Controller 2 by SNMP/lenovo.xcc2.psu.health.status[{#SNMPINDEX}],,"eq","Normal")=0'
+                  name: 'Lenovo:  {#PSU_DESCR}: Power supply is not in normal status'
+                  opdata: 'Current status: {ITEM.LASTVALUE1}'
+                  priority: AVERAGE
+            - uuid: 4e973be5f8024f76b0444417b3922a17
+              name: '{#PSU_DESCR}: Power Supply Part Number'
+              type: SNMP_AGENT
+              snmp_oid: 'get[1.3.6.1.4.1.19046.11.1.1.11.2.1.3.{#SNMPINDEX}]'
+              key: 'lenovo.xcc2.psu.part.number[{#SNMPINDEX}]'
+              delay: 12h
+              value_type: TEXT
+              trends: '0'
+              tags:
+                - tag: component
+                  value: PSU
+        - uuid: d66574273bf747b1926a020c2570c28d
+          name: 'Temperature Discovery'
+          type: SNMP_AGENT
+          snmp_oid: 'discovery[{#SNMPVALUE},1.3.6.1.4.1.19046.11.1.1.1.2.1.1,{#SENSOR_DESCR},1.3.6.1.4.1.19046.11.1.1.1.2.1.2]'
+          key: lenovo.xcc2.discovery.termperature
+          delay: 5h
+          filter:
+            conditions:
+              - macro: '{#SENSOR_DESCR}'
+                value: '.*Temp.*'
+                formulaid: A
+          item_prototypes:
+            - uuid: b8fbb5c600fa4d3183a7e68bae370d2e
+              name: '{#SENSOR_DESCR}: Temperature State'
+              type: SNMP_AGENT
+              snmp_oid: 'get[1.3.6.1.4.1.19046.11.1.1.1.2.1.11.{#SNMPINDEX}]'
+              key: 'lenovo.xcc2.termperature.state[{#SNMPINDEX}]'
+              delay: 3m
+              value_type: TEXT
+              trends: '0'
+              tags:
+                - tag: component
+                  value: Temperature
+              trigger_prototypes:
+                - uuid: 3a6e8d46c2684233800a6fab90188af3
+                  expression: 'find(/Lenovo XClarity Controller 2 by SNMP/lenovo.xcc2.termperature.state[{#SNMPINDEX}],,"eq","Normal")=0'
+                  name: 'Lenovo:  {#SENSOR_DESCR}: Temperature state is not Normal'
+                  opdata: 'Current state: {ITEM.LASTVALUE1}'
+                  priority: WARNING
+            - uuid: b7728f59c44a4f5c88cdd4d3d4183e62
+              name: '{#SENSOR_DESCR}: Temperature Upper Threshold Critical'
+              type: SNMP_AGENT
+              snmp_oid: 'get[1.3.6.1.4.1.19046.11.1.1.1.2.1.6.{#SNMPINDEX}]'
+              key: 'lenovo.xcc2.termperature.upper.threshold.critical[{#SNMPINDEX}]'
+              delay: 1h
+              units: °C
+              tags:
+                - tag: component
+                  value: Temperature
+            - uuid: 9f224c7b2df446eb94ef4c3dfe44157c
+              name: '{#SENSOR_DESCR}: Temperature Upper Threshold Non Critical'
+              type: SNMP_AGENT
+              snmp_oid: 'get[1.3.6.1.4.1.19046.11.1.1.1.2.1.7.{#SNMPINDEX}]'
+              key: 'lenovo.xcc2.termperature.upper.threshold.noncritical[{#SNMPINDEX}]'
+              delay: 1h
+              units: °C
+              tags:
+                - tag: component
+                  value: Temperature
+            - uuid: 2cd00de88d3b4a7d84cf30a9ca1eec39
+              name: '{#SENSOR_DESCR}: Temperature Value'
+              type: SNMP_AGENT
+              snmp_oid: 'get[1.3.6.1.4.1.19046.11.1.1.1.2.1.3.{#SNMPINDEX}]'
+              key: 'lenovo.xcc2.termperature.value[{#SNMPINDEX}]'
+              delay: 3m
+              units: °C
+              tags:
+                - tag: component
+                  value: Temperature
+          trigger_prototypes:
+            - uuid: 6160c6265626457384a9572889a88424
+              expression: 'last(/Lenovo XClarity Controller 2 by SNMP/lenovo.xcc2.termperature.value[{#SNMPINDEX}])> last(/Lenovo XClarity Controller 2 by SNMP/lenovo.xcc2.termperature.upper.threshold.critical[{#SNMPINDEX}])'
+              recovery_mode: RECOVERY_EXPRESSION
+              recovery_expression: 'max(/Lenovo XClarity Controller 2 by SNMP/lenovo.xcc2.termperature.value[{#SNMPINDEX}],#3)< (last(/Lenovo XClarity Controller 2 by SNMP/lenovo.xcc2.termperature.upper.threshold.critical[{#SNMPINDEX}])-3)'
+              name: 'Lenovo:  {#SENSOR_DESCR}: Temperature is above critical threshold'
+              opdata: 'Current value: {ITEM.LASTVALUE1}'
+              priority: HIGH
+            - uuid: 613cfe52bcc04940a10470b3ce2ec07c
+              expression: 'last(/Lenovo XClarity Controller 2 by SNMP/lenovo.xcc2.termperature.value[{#SNMPINDEX}])> last(/Lenovo XClarity Controller 2 by SNMP/lenovo.xcc2.termperature.upper.threshold.noncritical[{#SNMPINDEX}])'
+              recovery_mode: RECOVERY_EXPRESSION
+              recovery_expression: 'max(/Lenovo XClarity Controller 2 by SNMP/lenovo.xcc2.termperature.value[{#SNMPINDEX}],#3)< (last(/Lenovo XClarity Controller 2 by SNMP/lenovo.xcc2.termperature.upper.threshold.noncritical[{#SNMPINDEX}])-3)'
+              name: 'Lenovo:  {#SENSOR_DESCR}: Temperature is above warning threshold'
+              opdata: 'Current value: {ITEM.LASTVALUE1}'
+              priority: WARNING
+              dependencies:
+                - name: 'Lenovo:  {#SENSOR_DESCR}: Temperature is above critical threshold'
+                  expression: 'last(/Lenovo XClarity Controller 2 by SNMP/lenovo.xcc2.termperature.value[{#SNMPINDEX}])> last(/Lenovo XClarity Controller 2 by SNMP/lenovo.xcc2.termperature.upper.threshold.critical[{#SNMPINDEX}])'
+                  recovery_expression: 'max(/Lenovo XClarity Controller 2 by SNMP/lenovo.xcc2.termperature.value[{#SNMPINDEX}],#3)< (last(/Lenovo XClarity Controller 2 by SNMP/lenovo.xcc2.termperature.upper.threshold.critical[{#SNMPINDEX}])-3)'
+          graph_prototypes:
+            - uuid: ca327317431b40babbb680c3b4f81a3f
+              name: '{#SENSOR_DESCR}: Temperature State'
+              graph_items:
+                - color: FF0000
+                  calc_fnc: ALL
+                  item:
+                    host: 'Lenovo XClarity Controller 2 by SNMP'
+                    key: 'lenovo.xcc2.termperature.upper.threshold.critical[{#SNMPINDEX}]'
+                - sortorder: '1'
+                  color: FFFF00
+                  calc_fnc: ALL
+                  item:
+                    host: 'Lenovo XClarity Controller 2 by SNMP'
+                    key: 'lenovo.xcc2.termperature.upper.threshold.noncritical[{#SNMPINDEX}]'
+                - sortorder: '2'
+                  color: 00FF00
+                  calc_fnc: ALL
+                  item:
+                    host: 'Lenovo XClarity Controller 2 by SNMP'
+                    key: 'lenovo.xcc2.termperature.value[{#SNMPINDEX}]'
+        - uuid: 3f0d23461a9b4c009ec7a372b1250f11
+          name: 'Volume Discovery'
+          type: SNMP_AGENT
+          snmp_oid: 'discovery[{#SNMPVALUE},1.3.6.1.4.1.19046.11.1.1.13.1.7.1.1,{#VOLUME_DESCR},1.3.6.1.4.1.19046.11.1.1.13.1.7.1.2]'
+          key: lenovo.xcc2.discovery.volume
+          delay: 24h
+          item_prototypes:
+            - uuid: 1e882e2afd0c42e09f0f33d2267ed472
+              name: '{#VOLUME_DESCR}: Volume Capacity'
+              type: SNMP_AGENT
+              snmp_oid: 'get[1.3.6.1.4.1.19046.11.1.1.13.1.7.1.5.{#SNMPINDEX}]'
+              key: 'lenovo.xcc2.volume.capacity[{#SNMPINDEX}]'
+              delay: 12h
+              value_type: TEXT
+              trends: '0'
+              tags:
+                - tag: component
+                  value: Volume
+            - uuid: 9a5d301075354b24bd8ae4023ce79ad4
+              name: '{#VOLUME_DESCR}: Volume Status'
+              type: SNMP_AGENT
+              snmp_oid: 'get[1.3.6.1.4.1.19046.11.1.1.13.1.7.1.4.{#SNMPINDEX}]'
+              key: 'lenovo.xcc2.volume.state[{#SNMPINDEX}]'
+              delay: 10m
+              value_type: TEXT
+              trends: '0'
+              tags:
+                - tag: component
+                  value: Volume
+              trigger_prototypes:
+                - uuid: f204b1da01394bc78030c677e8d297d9
+                  expression: 'find(/Lenovo XClarity Controller 2 by SNMP/lenovo.xcc2.volume.state[{#SNMPINDEX}],,"eq","Optimal")=0'
+                  name: 'Lenovo:  {#VOLUME_DESCR}: Volume state is not optimal'
+                  opdata: 'Current state: {ITEM.LASTVALUE1}'
+                  priority: WARNING
+                  manual_close: 'YES'
+      macros:
+        - macro: '{$DISK_REMAINING_CRITICAL}'
+          value: '20'
+        - macro: '{$DISK_REMAINING_WARNING}'
+          value: '40'
+        - macro: '{$ICMP_LOSS_WARN}'
+          value: '20'
+        - macro: '{$ICMP_RESPONSE_TIME_WARN}'
+          value: '0.15'
+        - macro: '{$SNMP.TIMEOUT}'
+          value: 5m
+      dashboards:
+        - uuid: fc27dd1e80bc408f83382576b28fa5e1
+          name: Overview
+          pages:
+            - widgets:
+                - type: item
+                  name: State
+                  width: '22'
+                  height: '3'
+                  fields:
+                    - type: ITEM
+                      name: itemid.0
+                      value:
+                        host: 'Lenovo XClarity Controller 2 by SNMP'
+                        key: lenovo.xcc2.system.health.state
+                    - type: INTEGER
+                      name: show.0
+                      value: '1'
+                    - type: INTEGER
+                      name: show.1
+                      value: '2'
+                    - type: STRING
+                      name: thresholds.0.color
+                      value: FF465C
+                    - type: STRING
+                      name: thresholds.0.threshold
+                      value: '-1'
+                    - type: STRING
+                      name: thresholds.1.color
+                      value: FF5722
+                    - type: STRING
+                      name: thresholds.1.threshold
+                      value: '1'
+                    - type: STRING
+                      name: thresholds.2.color
+                      value: FFFF00
+                    - type: STRING
+                      name: thresholds.2.threshold
+                      value: '3'
+                    - type: STRING
+                      name: thresholds.3.color
+                      value: 00FF00
+                    - type: STRING
+                      name: thresholds.3.threshold
+                      value: '10'
+                - type: graphprototype
+                  name: Temperature
+                  'y': '3'
+                  width: '36'
+                  height: '5'
+                  fields:
+                    - type: INTEGER
+                      name: columns
+                      value: '1'
+                    - type: GRAPH_PROTOTYPE
+                      name: graphid.0
+                      value:
+                        host: 'Lenovo XClarity Controller 2 by SNMP'
+                        name: '{#SENSOR_DESCR}: Temperature State'
+                    - type: STRING
+                      name: reference
+                      value: PWVDU
+                - type: honeycomb
+                  name: 'Disk State'
+                  'y': '8'
+                  width: '36'
+                  height: '5'
+                  fields:
+                    - type: STRING
+                      name: items.0
+                      value: '*Disk Health Status'
+                    - type: INTEGER
+                      name: item_tags.0.operator
+                      value: '0'
+                    - type: STRING
+                      name: item_tags.0.tag
+                      value: component
+                    - type: STRING
+                      name: item_tags.0.value
+                      value: Disk
+                    - type: STRING
+                      name: primary_label
+                      value: '{ITEM.NAME}'
+                    - type: STRING
+                      name: reference
+                      value: EXQAS
+                    - type: INTEGER
+                      name: secondary_label_units_show
+                      value: '0'
+                - type: honeycomb
+                  name: 'Power Supply State'
+                  'y': '13'
+                  width: '36'
+                  height: '3'
+                  fields:
+                    - type: STRING
+                      name: items.0
+                      value: '*Status'
+                    - type: INTEGER
+                      name: item_tags.0.operator
+                      value: '0'
+                    - type: STRING
+                      name: item_tags.0.tag
+                      value: component
+                    - type: STRING
+                      name: item_tags.0.value
+                      value: PSU
+                    - type: STRING
+                      name: primary_label
+                      value: '{ITEM.NAME}'
+                    - type: STRING
+                      name: reference
+                      value: PLLOD
+                    - type: INTEGER
+                      name: secondary_label_units_show
+                      value: '0'
+                - type: honeycomb
+                  name: 'Fan Speed'
+                  x: '22'
+                  width: '50'
+                  height: '3'
+                  fields:
+                    - type: STRING
+                      name: items.0
+                      value: '*Speed'
+                    - type: INTEGER
+                      name: item_tags.0.operator
+                      value: '0'
+                    - type: STRING
+                      name: item_tags.0.tag
+                      value: component
+                    - type: STRING
+                      name: item_tags.0.value
+                      value: Fan
+                    - type: STRING
+                      name: primary_label
+                      value: '{ITEM.NAME}'
+                    - type: STRING
+                      name: reference
+                      value: KQVKJ
+                    - type: INTEGER
+                      name: secondary_label_decimal_places
+                      value: '0'
+                    - type: STRING
+                      name: thresholds.0.color
+                      value: 43A047
+                    - type: STRING
+                      name: thresholds.0.threshold
+                      value: '0'
+                    - type: STRING
+                      name: thresholds.1.color
+                      value: FFEB3B
+                    - type: STRING
+                      name: thresholds.1.threshold
+                      value: '60'
+                    - type: STRING
+                      name: thresholds.2.color
+                      value: FF465C
+                    - type: STRING
+                      name: thresholds.2.threshold
+                      value: '80'
+                - type: honeycomb
+                  name: 'Memory State'
+                  x: '36'
+                  'y': '3'
+                  width: '36'
+                  height: '5'
+                  fields:
+                    - type: STRING
+                      name: items.0
+                      value: '*Memory Health Status'
+                    - type: INTEGER
+                      name: item_tags.0.operator
+                      value: '0'
+                    - type: STRING
+                      name: item_tags.0.tag
+                      value: component
+                    - type: STRING
+                      name: item_tags.0.value
+                      value: Memory
+                    - type: STRING
+                      name: primary_label
+                      value: '{ITEM.NAME}'
+                    - type: STRING
+                      name: reference
+                      value: LAKDC
+                    - type: INTEGER
+                      name: secondary_label_units_show
+                      value: '0'
+                - type: honeycomb
+                  name: 'Fan State'
+                  x: '36'
+                  'y': '8'
+                  width: '36'
+                  height: '5'
+                  fields:
+                    - type: STRING
+                      name: items.0
+                      value: '*State'
+                    - type: INTEGER
+                      name: item_tags.0.operator
+                      value: '0'
+                    - type: STRING
+                      name: item_tags.0.tag
+                      value: component
+                    - type: STRING
+                      name: item_tags.0.value
+                      value: Fan
+                    - type: STRING
+                      name: primary_label
+                      value: '{ITEM.NAME}'
+                    - type: STRING
+                      name: reference
+                      value: GIDPT
+                    - type: INTEGER
+                      name: secondary_label_units_show
+                      value: '0'
+                - type: honeycomb
+                  name: 'Volume State'
+                  x: '36'
+                  'y': '13'
+                  width: '36'
+                  height: '3'
+                  fields:
+                    - type: STRING
+                      name: items.0
+                      value: '*Status'
+                    - type: INTEGER
+                      name: item_tags.0.operator
+                      value: '0'
+                    - type: STRING
+                      name: item_tags.0.tag
+                      value: component
+                    - type: STRING
+                      name: item_tags.0.value
+                      value: Volume
+                    - type: STRING
+                      name: primary_label
+                      value: '{ITEM.NAME}'
+                    - type: STRING
+                      name: reference
+                      value: BOBXV
+                    - type: INTEGER
+                      name: secondary_label_units_show
+                      value: '0'
+      valuemaps:
+        - uuid: b330d0fa935d49529587aeeae9fbe36a
+          name: 'Lenovo XCC2 - System Health State'
+          mappings:
+            - value: '255'
+              newvalue: Normal
+            - value: '0'
+              newvalue: 'Non Recoverable'
+            - value: '2'
+              newvalue: Critical
+            - value: '4'
+              newvalue: 'Non Critical'
+        - uuid: 779e84915e784489b157383283fc27c1
+          name: 'Service state'
+          mappings:
+            - value: '0'
+              newvalue: Down
+            - value: '1'
+              newvalue: Up
+        - uuid: 09aa19f1b2e54d76ad790c1010e6ff19
+          name: 'Zabbix Host Available'
+          mappings:
+            - value: '0'
+              newvalue: 'Not Available'
+            - value: '1'
+              newvalue: Available
+            - value: '2'
+              newvalue: Unknown
+  triggers:
+    - uuid: 0f70955492954b37a357e31cb5f54df1
+      expression: '(last(/Lenovo XClarity Controller 2 by SNMP/system.hw.uptime[hrSystemUptime.0])>0 and last(/Lenovo XClarity Controller 2 by SNMP/system.hw.uptime[hrSystemUptime.0])<10m) or (last(/Lenovo XClarity Controller 2 by SNMP/system.hw.uptime[hrSystemUptime.0])=0 and last(/Lenovo XClarity Controller 2 by SNMP/system.net.uptime[sysUpTime.0])<10m)'
+      name: 'Supermicro Aten: Host has been restarted'
+      event_name: 'Supermicro Aten: {HOST.NAME} has been restarted (uptime < 10m)'
+      priority: WARNING
+      description: 'Uptime is less than 10 minutes.'
+      manual_close: 'YES'
+      dependencies:
+        - name: 'Supermicro Aten: No SNMP data collection'
+          expression: 'max(/Lenovo XClarity Controller 2 by SNMP/zabbix[host,snmp,available],{$SNMP.TIMEOUT})=0'
+      tags:
+        - tag: scope
+          value: notice
